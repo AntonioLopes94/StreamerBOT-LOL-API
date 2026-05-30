@@ -1,5 +1,6 @@
 package br.com.antonio.league_manger.LeagueOfLegends.Client;
 
+import br.com.antonio.league_manger.Config.LogConfig;
 import br.com.antonio.league_manger.LeagueOfLegends.CurrentPlayer.CurrentPlayerService;
 import br.com.antonio.league_manger.LeagueOfLegends.InGame.InGameService;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -20,37 +21,37 @@ public class LeagueClientService{
     private final ChampSelectService champSelectService;
     private final ReadyCheckService readyCheckService;
     private final RefreshScope refreshScope;
+    private final LogConfig logConfig;
 
     public LeagueClientService(InGameService inGameService,
                                @Qualifier("leagueClientApi") RestClient leagueClientApi,
                                ReadyCheckService readyCheckService,
                                RefreshScope refreshScope,
                                CurrentPlayerService currentPlayerService,
-                               ChampSelectService champSelectService) {
+                               ChampSelectService champSelectService, LogConfig logConfig) {
         this.inGameService = inGameService;
         this.leagueClientApi = leagueClientApi;
         this.readyCheckService = readyCheckService;
         this.refreshScope = refreshScope;
         this.currentPlayerService = currentPlayerService;
         this.champSelectService = champSelectService;
+        this.logConfig = logConfig;
     }
 
     @Scheduled(fixedDelay = 5000)
     public void clientHandler(){
         try {
             String actualGameFlowPhase = gameFlowPhase();
-            println("GameFlowPhase atual: [" + actualGameFlowPhase + "]");
+            logConfig.logFilter("GameFlowPhase atual: [" + actualGameFlowPhase + "]");
+//            println("GameFlowPhase atual: [" + actualGameFlowPhase + "]");
             switch (actualGameFlowPhase){
                 case GameFlowPhase.NONE ->
                     currentPlayerService.updateCurrentPlayerInfos();
                 case GameFlowPhase.LOBBY, GameFlowPhase.MATCHMAKING ->
                     inGameService.postGameVariablesReset();
                 case GameFlowPhase.READY_CHECK ->
-                    //if(!readyCheckService.isReadyCheckAccepted()){//todo confirmar se precisa mesmo
                         readyCheckService.acceptReadyCheck();
-                    //}
-                    //readyCheckService.setReadyCheckAccepted(false);
-                case GameFlowPhase.CHAMP_SELECT ->
+                case GameFlowPhase.CHAMP_SELECT -> {
                     try {
                         ChampSelectSession champSelectSession = champSelectService.getChampSelectSession();
                         Integer actionId = champSelectService.findMyBanActionId(champSelectSession);
@@ -62,11 +63,13 @@ public class LeagueClientService{
                     } catch (NullPointerException _) {
                         println("Null no try do hover");
                     }
+                }
                 case GameFlowPhase.GAME_START ->
                     println("Partida começando");
-                case GameFlowPhase.IN_PROGRESS ->
+                case GameFlowPhase.IN_PROGRESS -> {
                     inGameService.InGameEventListener();
                     inGameService.eventHandler(inGameService.getLastEvent());
+                }
                 default ->
                     println("default handler do client");
             }

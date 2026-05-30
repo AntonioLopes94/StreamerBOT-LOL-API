@@ -27,6 +27,7 @@ public class StreamerBotApiClient {
     }
 
     public void postDoAction(Action action){
+        println("Post doAction");
         streamerBotApi
                 .post()
                 .uri("/DoAction")
