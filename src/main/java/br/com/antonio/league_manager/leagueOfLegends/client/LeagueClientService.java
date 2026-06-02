@@ -5,7 +5,6 @@ import br.com.antonio.league_manager.leagueOfLegends.currentPlayer.CurrentPlayer
 import br.com.antonio.league_manager.leagueOfLegends.inGame.InGameService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.context.scope.refresh.RefreshScope;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
