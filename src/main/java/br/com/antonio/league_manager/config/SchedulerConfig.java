@@ -13,6 +13,7 @@ public class SchedulerConfig {
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(1);
         scheduler.setThreadNamePrefix("gameflow-handler-");
+        scheduler.setDaemon(true);
         return scheduler;
     }
 
@@ -21,6 +22,7 @@ public class SchedulerConfig {
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(1);
         scheduler.setThreadNamePrefix("streamerbot-");
+        scheduler.setDaemon(true);
         return scheduler;
     }
 }

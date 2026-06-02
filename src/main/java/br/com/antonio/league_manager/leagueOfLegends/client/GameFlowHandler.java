@@ -1,5 +1,6 @@
 package br.com.antonio.league_manager.leagueOfLegends.client;
 
+import br.com.antonio.league_manager.config.LogChannel;
 import br.com.antonio.league_manager.config.LogConfig;
 import br.com.antonio.league_manager.leagueOfLegends.currentPlayer.CurrentPlayerService;
 import br.com.antonio.league_manager.leagueOfLegends.inGame.InGameService;
@@ -8,6 +9,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.context.scope.refresh.RefreshScope;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Service;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 
@@ -48,17 +50,22 @@ public class GameFlowHandler {
     }
 
     public void scheduleNextRun(Duration duration){
-        taskScheduler.schedule(
-                this::clientHandler,
-                Instant.now().plus(duration)
-        );
+        try {
+            taskScheduler.schedule(
+                    this::clientHandler,
+                    Instant.now().plus(duration)
+            );
+        } catch (TaskRejectedException _) {
+            logConfig.logDuplicatorFilter(LogChannel.GAMEFLOW, "GameFlow scheduler encerrado");
+        }
     }
 
     public void clientHandler(){
         Duration nextDelay = Duration.ofSeconds(1);
         try {
             String actualGameFlowPhase = leagueClientService.gameFlowPhase();
-            logConfig.logDuplicatorFilter("GameFlowPhase atual: [" + actualGameFlowPhase + "]");
+            logConfig.logDuplicatorFilter(LogChannel.LEAGUE_CLIENT_CONNECTION, "Conectado ao leagueClient API");
+            logConfig.logDuplicatorFilter(LogChannel.GAMEFLOW, "GameFlowPhase atual: [" + actualGameFlowPhase + "]");
             switch (actualGameFlowPhase){
                 case GameFlowPhase.NONE ->
                         currentPlayerService.updateCurrentPlayerInfos();
@@ -73,24 +80,25 @@ public class GameFlowHandler {
                         if (actionId != null) {
                             champSelectService.hoverBan(actionId, 33);
                             champSelectService.completeAction(actionId);
-                            logConfig.logDuplicatorFilter("Complete sent for actionId: " + actionId);
+                            logConfig.logDuplicatorFilter(LogChannel.CHAMP_SELECT, "Complete sent for actionId: " + actionId);
                         }
                     } catch (NullPointerException _) {
-                        logConfig.logDuplicatorFilter("Null no try do hover");
+                        logConfig.logDuplicatorFilter(LogChannel.CHAMP_SELECT, "Null no try do hover");
                     }
                 }
                 case GameFlowPhase.GAME_START ->
-                        logConfig.logDuplicatorFilter("Partida começando");
+                        logConfig.logDuplicatorFilter(LogChannel.GAMEFLOW, "Partida começando");
                 case GameFlowPhase.IN_PROGRESS -> {
                     inGameService.InGameEventListener();
                     inGameService.eventHandler(inGameService.getLastEvent());
                 }
                 default ->
-                        logConfig.logDuplicatorFilter("default handler do client");
+                        logConfig.logDuplicatorFilter(LogChannel.GAMEFLOW, "default handler do client");
             }
         } catch (ResourceAccessException | HttpClientErrorException _) {
-            logConfig.logDuplicatorFilter("Jogo nao esta aberto");
+            logConfig.logDuplicatorFilter(LogChannel.LEAGUE_CLIENT_CONNECTION, "Jogo nao esta aberto");
             refreshScope.refresh("leagueClientApi");
+            nextDelay = Duration.ofSeconds(15);
         }finally{
             scheduleNextRun(nextDelay);
         }

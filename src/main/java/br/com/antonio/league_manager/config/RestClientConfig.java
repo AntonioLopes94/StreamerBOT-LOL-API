@@ -20,7 +20,6 @@ public class RestClientConfig {
     @Bean
     @RefreshScope
     public RestClient leagueClientApi(RestClient.Builder restClientBuilder){
-        println("Conectando ao leagueClient API");
         LockFile lockFile = globalVariables.lockFile();
 
         String baseUrl = lockFile.protocol()

@@ -2,18 +2,29 @@ package br.com.antonio.league_manager.config;
 
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import static java.lang.IO.println;
+
 @Component
 public class LogConfig {
-    private String lastMessage = "";
-    public void logDuplicatorFilter(String mensagem){
-        if (mensagem == null || mensagem.isBlank()) {
+
+    private final Map<String, String> lastMessageByChannel = new ConcurrentHashMap<>();
+
+    public void logDuplicatorFilter(String message){
+        logDuplicatorFilter(LogChannel.DEFAULT, message);
+    }
+
+    public void logDuplicatorFilter(String channel, String message){
+        if (channel == null || channel.isBlank() || message == null || message.isBlank()) {
             return;
         }
 
-        if(!mensagem.equals(lastMessage)){
-            println(mensagem);
-            lastMessage = mensagem;
+        String lastMessage = lastMessageByChannel.get(channel);
+        if(!message.equals(lastMessage)){
+            println(message);
+            lastMessageByChannel.put(channel, message);
         }
     }
 }

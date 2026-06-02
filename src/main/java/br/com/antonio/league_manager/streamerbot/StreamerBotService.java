@@ -1,8 +1,11 @@
 package br.com.antonio.league_manager.streamerbot;
 
+import br.com.antonio.league_manager.config.LogChannel;
+import br.com.antonio.league_manager.config.LogConfig;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Service;
 
@@ -24,12 +27,14 @@ public class StreamerBotService {
     private final TaskScheduler streamerBotTaskScheduler;
     private final Map<DefaultActions, Action> defaultActions = new ConcurrentHashMap<>();
     private Duration nextRetryDelay = INITIAL_RETRY_DELAY;
+    private final LogConfig logConfig;
     private volatile boolean defaultActionsLoaded = false;
 
     public StreamerBotService(StreamerBotApiClient streamerBotApiClient,
-                              @Qualifier("streamerBotTaskScheduler") TaskScheduler streamerBotTaskScheduler) {
+                              @Qualifier("streamerBotTaskScheduler") TaskScheduler streamerBotTaskScheduler, LogConfig logConfig) {
         this.streamerBotApiClient = streamerBotApiClient;
         this.streamerBotTaskScheduler = streamerBotTaskScheduler;
+        this.logConfig = logConfig;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -38,19 +43,23 @@ public class StreamerBotService {
     }
 
     private void scheduleLoadDefaultActions(Duration delay) {
-        streamerBotTaskScheduler.schedule(
-                this::loadDefaultActions,
-                Instant.now().plus(delay)
-        );
+        try {
+            streamerBotTaskScheduler.schedule(
+                    this::loadDefaultActions,
+                    Instant.now().plus(delay)
+            );
+        } catch (TaskRejectedException _) {
+            logConfig.logDuplicatorFilter(LogChannel.STREAMERBOT, "StreamerBot scheduler encerrado");
+        }
     }
 
     public void loadDefaultActions(){
         if (defaultActionsLoaded) {
             return;
         }
-        println("Carregando o defaultActions");
+        logConfig.logDuplicatorFilter(LogChannel.STREAMERBOT, "Carregando o defaultActions");
         try {
-            println("Try no defaultActions");
+            logConfig.logDuplicatorFilter(LogChannel.STREAMERBOT, "Try no defaultActions");
             ActionList actionList = streamerBotApiClient.getActions();
             List<Action> actions = actionList.actions();
 
@@ -76,9 +85,9 @@ public class StreamerBotService {
             defaultActionsLoaded = true;
             nextRetryDelay = INITIAL_RETRY_DELAY;
         } catch (Exception e) {
-            println("Error while loading default actions: " + e.getClass().getSimpleName());
-            println("Message: " + e.getMessage());
-            println("Tentando carregar defaultActions novamente em " + nextRetryDelay.toSeconds() + " segundos");
+            logConfig.logDuplicatorFilter(LogChannel.STREAMERBOT, "Error while loading default actions: " + e.getClass().getSimpleName());
+            logConfig.logDuplicatorFilter(LogChannel.STREAMERBOT, "Message: " + e.getMessage());
+            logConfig.logDuplicatorFilter(LogChannel.STREAMERBOT, "Tentando carregar defaultActions novamente em " + nextRetryDelay.toSeconds() + " segundos");
             scheduleLoadDefaultActions(nextRetryDelay);
             nextRetryDelay = nextRetryDelay.multipliedBy(2);
             if (nextRetryDelay.compareTo(MAX_RETRY_DELAY) > 0) {
@@ -90,7 +99,7 @@ public class StreamerBotService {
     public void doDefaultActions(DefaultActions defaultAction){
         Action action = defaultActions.get(defaultAction);
         if (action == null) {
-            println("Action ainda nao carregada: " + defaultAction);
+            logConfig.logDuplicatorFilter(LogChannel.STREAMERBOT, "Action ainda nao carregada: " + defaultAction);
             return;
         }
         streamerBotApiClient.postDoAction(action);
