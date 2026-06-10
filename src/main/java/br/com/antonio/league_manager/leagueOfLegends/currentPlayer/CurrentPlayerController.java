@@ -13,7 +13,7 @@ public class CurrentPlayerController {
 
     @GetMapping(value = "/api/current-player/elo")
     public String currentPlayerElo() {
-        CurrentPlayerInfos player = currentPlayerService.updateCurrentPlayerInfos();
+        CurrentPlayerInfos player = currentPlayerService.getCurrentPlayerWithRankedStats();
         CurrentPlayerRankedStats ranked = player.rankedSolo();
 
         if (ranked == null) {

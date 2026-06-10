@@ -1,5 +1,7 @@
 package br.com.antonio.league_manager.leagueOfLegends.inGame;
 
+import br.com.antonio.league_manager.config.LogChannel;
+import br.com.antonio.league_manager.config.LogConfig;
 import br.com.antonio.league_manager.leagueOfLegends.currentPlayer.CurrentPlayerService;
 import br.com.antonio.league_manager.streamerbot.DefaultActions;
 import br.com.antonio.league_manager.streamerbot.StreamerBotService;
@@ -23,13 +25,16 @@ public class InGameService {
     private int lastEventById = -1;
     private final Set<Integer> processedEventIds = new HashSet<>();
     private final CurrentPlayerService currentPlayerService;
+    private final LogConfig logConfig;
 
     public InGameService(InGameApiClient inGameApiClient,
                          CurrentPlayerService currentPlayerService,
-                         StreamerBotService streamerBotService) {
+                         StreamerBotService streamerBotService,
+                         LogConfig logConfig) {
         this.inGameApiClient = inGameApiClient;
         this.currentPlayerService = currentPlayerService;
         this.streamerBotService = streamerBotService;
+        this.logConfig = logConfig;
     }
 
     public void eventHandler(InGameEvent event){
@@ -63,6 +68,7 @@ public class InGameService {
     public void InGameEventListener() {
         try{
             EventList inGameEvents = inGameApiClient.getInGameEvents();
+            logConfig.logDuplicatorFilter(LogChannel.IN_GAME, "Conectado ao InGame");
             addNewEventToCurrentMatchList(inGameEvents);
         } catch (ResourceAccessException resourceAccessException) {
             println("Sem partidas acontecendo");
@@ -70,7 +76,6 @@ public class InGameService {
             println("Nullpointerexception no inGameListener");
         } catch (HttpClientErrorException httpClientErrorException) {
             println("httpclienterrorexception no inGameListener");
-
         }
     }
 

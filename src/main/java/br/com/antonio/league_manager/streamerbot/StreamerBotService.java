@@ -57,9 +57,8 @@ public class StreamerBotService {
         if (defaultActionsLoaded) {
             return;
         }
-        logConfig.logDuplicatorFilter(LogChannel.STREAMERBOT, "Carregando o defaultActions");
         try {
-            logConfig.logDuplicatorFilter(LogChannel.STREAMERBOT, "Try no defaultActions");
+            logConfig.logDuplicatorFilter(LogChannel.STREAMERBOT, "Carregando o defaultActions");
             ActionList actionList = streamerBotApiClient.getActions();
             List<Action> actions = actionList.actions();
 

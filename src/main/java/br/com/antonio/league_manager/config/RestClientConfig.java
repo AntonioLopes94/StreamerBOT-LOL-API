@@ -37,7 +37,6 @@ public class RestClientConfig {
 
     @Bean
     public RestClient inGameLeagueApi(RestClient.Builder restClientBuilder) {
-        println("Conectando ao inGameLeagueApi");
         return restClientBuilder
                 .baseUrl("https://"+globalVariables.leagueOfLegendsBaseUrl()+":2999")
                 .build();
@@ -45,7 +44,6 @@ public class RestClientConfig {
 
     @Bean
     public RestClient streamerBotApi(RestClient.Builder restClientBuilder) {
-        println("Conectando ao streamer bot");
         return restClientBuilder
                 .baseUrl(globalVariables.streamerBotBaseUrl())
 //                .baseUrl("http://127.0.0.1:7474")//todo voltar com a variavel global aqui

@@ -61,14 +61,14 @@ public class GameFlowHandler {
     }
 
     public void clientHandler(){
-        Duration nextDelay = Duration.ofSeconds(1);
+        Duration nextDelay = Duration.ofSeconds(5);
         try {
             String actualGameFlowPhase = leagueClientService.gameFlowPhase();
             logConfig.logDuplicatorFilter(LogChannel.LEAGUE_CLIENT_CONNECTION, "Conectado ao leagueClient API");
             logConfig.logDuplicatorFilter(LogChannel.GAMEFLOW, "GameFlowPhase atual: [" + actualGameFlowPhase + "]");
             switch (actualGameFlowPhase){
                 case GameFlowPhase.NONE ->
-                        currentPlayerService.updateCurrentPlayerInfos();
+                        currentPlayerService.getCurrentPlayerWithRankedStats();
                 case GameFlowPhase.LOBBY, GameFlowPhase.MATCHMAKING ->
                         inGameService.postGameVariablesReset();
                 case GameFlowPhase.READY_CHECK ->
@@ -92,6 +92,8 @@ public class GameFlowHandler {
                     inGameService.InGameEventListener();
                     inGameService.eventHandler(inGameService.getLastEvent());
                 }
+                case GameFlowPhase.END_OF_GAME ->
+                        inGameService.postGameVariablesReset();
                 default ->
                         logConfig.logDuplicatorFilter(LogChannel.GAMEFLOW, "default handler do client");
             }
